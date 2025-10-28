@@ -1,6 +1,5 @@
-# TechTools Pro - Vue.js E-Commerce Application
-
-A modern, responsive e-commerce application built with Vue.js 3, featuring laptops and accessories. This project demonstrates a complete e-commerce solution with shopping cart, product filtering, and checkout functionality.
+# TechPro - E-Commerce Web App
+A modern, responsive e-commerce application built with Vue.js 3 and an Express API. The shop focuses on laptops and accessories with cart, wishlist, comparison, filtering, checkout, and a lightweight SQLite (sql.js) backend.
 
 ## 🚀 Features
 
@@ -29,6 +28,8 @@ A modern, responsive e-commerce application built with Vue.js 3, featuring lapto
 - **Frontend**: Vue.js 3, Vue Router 4, Pinia
 - **Build Tool**: Vite
 - **Styling**: CSS Custom Properties, CSS Grid, Flexbox
+- **Backend**: Express (Node 20), sql.js (SQLite in-process)
+- **Dev Proxy**: Vite → Express at `/api`
 - **Icons**: Font Awesome 6
 - **Development**: Hot Module Replacement (HMR)
 
@@ -45,20 +46,29 @@ A modern, responsive e-commerce application built with Vue.js 3, featuring lapto
    npm install
    ```
 
-3. **Start development server**
+3. **Seed local database**
+   ```bash
+   npm run db:seed
+   ```
+
+4. **Start development (API + client)**
    ```bash
    npm run dev
    ```
 
-4. **Build for production**
+5. **Build for production**
    ```bash
    npm run build
    ```
 
-5. **Preview production build**
+6. **Preview production build**
    ```bash
    npm run preview
    ```
+
+Notes:
+- Dev runs Express on `http://localhost:4000` and Vite on `http://localhost:3000` with proxy `/api → 4000`.
+- The local DB file is stored at `server/data.sqlite`.
 
 ## 🏗️ Project Structure
 
@@ -90,8 +100,12 @@ src/
 │   └── useNotifications.js # Toast notification system
 ├── router/             # Vue Router configuration
 │   └── index.js        # Route definitions
-├── data/               # Static data
-│   └── products.js     # Product and category data
+├── data/               # Initial seed data (source-of-truth for seeding)
+│   └── products.js
+├── server/             # Express API and database
+│   ├── index.js        # API routes and static serving
+│   ├── db.js           # sql.js database bootstrap/persistence
+│   └── seed.js         # Seeds DB from src/data/products.js
 ├── assets/             # Static assets
 │   └── style.css       # Global styles
 └── main.js             # Application entry point
@@ -109,7 +123,7 @@ src/
 ### Routing (Vue Router)
 
 - **Home**: `/` - Landing page with featured products
-- **Categories**: `/laptops`, `/power-tools`, `/hand-tools`, `/accessories`
+- **Categories**: `/laptops`, `/accessories`
 - **Product Detail**: `/product/:id` - Individual product page
 - **Wishlist**: `/wishlist` - User's favorite products
 - **Comparison**: `/comparison` - Product comparison table
@@ -153,9 +167,21 @@ The application uses a comprehensive design system with:
 
 ### Available Scripts
 
-- `npm run dev` - Start development server
+- `npm run dev` - Start dev (API + Vite client)
+- `npm run dev:server` - Start only Express API
+- `npm run dev:client` - Start only Vite client
 - `npm run build` - Build for production
 - `npm run preview` - Preview production build
+- `npm run db:seed` - Seed local SQLite file from `src/data/products.js`
+- `npm start` - Start API in production mode (serves `dist` + API)
+
+### API Endpoints (dev/prod)
+- `GET /api/categories`
+- `GET /api/features`
+- `GET /api/products?category=laptops|accessories&q=term&page=1&limit=12&sort=name|price-low|price-high|rating|newest`
+- `GET /api/products/:id`
+- `POST /api/orders` (body: `{ customer_name, customer_email, shipping_address, items, total, payment_method }`)
+- `GET /api/orders/:orderNumber`
 
 ### Code Style
 
@@ -181,11 +207,33 @@ The application is fully responsive with:
 - **Lazy loading** capabilities
 - **Efficient state management**
 
+## 🐳 Docker
+
+Build and run locally:
+```bash
+docker build -t techpro:local .
+docker run -p 4000:4000 techpro:local
+```
+The container serves both the SPA (`dist`) and API on port 4000.
+
+## 🧩 CI/CD
+
+GitHub Actions are included:
+- `.github/workflows/ci.yml` — install, seed DB, build, start API, smoke-test endpoints. Runs on every push/PR.
+- `.github/workflows/cd.yml` — builds/pushes Docker image to GHCR and triggers a Render deploy on pushes to `main`.
+
+To enable CD via Render:
+1. Create a new Render Web Service (Docker), set Port `4000`, Health Check `/api/categories`.
+2. In GitHub repo settings → Actions secrets, add:
+   - `RENDER_API_KEY`
+   - `RENDER_SERVICE_ID`
+3. Push to `main`; Actions will publish and trigger deploy.
+
 ## 🔮 Future Enhancements
 
 - User authentication and accounts
 - Product reviews and ratings
-- Wishlist functionality
+- User authentication and accounts
 - Advanced search with filters
 - Payment integration
 - Order tracking

@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+dist
+.git
+.github
+.DS_Store
+*.local
+**/*.local
+**/*.env
+.env
+coverage
+*.swp
+*.swo
+**/.vite
+
+
